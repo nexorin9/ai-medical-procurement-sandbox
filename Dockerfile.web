@@ -1,0 +1,48 @@
+# Web UI — multi-stage: Vite build → Fastify BFF runtime
+# syntax=docker/dockerfile:1.7
+
+# ---- stage 1: build the static SPA ----
+FROM node:20-alpine AS web-builder
+
+WORKDIR /build
+
+# Install deps with cache-friendly layer
+COPY src/web/package.json src/web/package-lock.json* ./
+RUN npm install --no-audit --no-fund
+
+# Build the SPA
+COPY src/web ./
+RUN npm run build
+
+# ---- stage 2: BFF runtime ----
+FROM node:20-alpine AS bff
+
+ENV NODE_ENV=production \
+    PORT=9000 \
+    BFF_PORT=9000 \
+    API_TARGET=http://api:8000
+
+WORKDIR /app
+
+# Install only the BFF runtime deps
+COPY src/web/package.json src/web/package-lock.json* ./
+RUN npm install --omit=dev --no-audit --no-fund \
+ && npm install fastify @fastify/cors @fastify/proxy @fastify/static --no-audit --no-fund
+
+# Copy built SPA + BFF source
+COPY --from=web-builder /build/dist ./dist
+COPY src/web/bff ./bff
+COPY src/web/vite.config.ts ./
+
+# Non-root user
+RUN addgroup -S app && adduser -S app -G app \
+ && chown -R app:app /app
+USER app
+
+EXPOSE 9000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:9000/health || exit 1
+
+# BFF is launched by `tsx` so we don't need a build step for TypeScript
+CMD ["npx", "tsx", "bff/server.ts"]

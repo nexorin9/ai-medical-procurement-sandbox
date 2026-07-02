@@ -1,0 +1,114 @@
+# NMPA《人工智能医疗器械注册审查指导原则》字段映射定义
+# 一一对应指导原则中要求的关键字段；供 report/nmpa_mapper.py 使用
+# 参考：国家药监局器审中心《人工智能医疗器械注册审查指导原则》（2022年第65号）
+
+nmpa_fields:
+  - field_name: product_name
+    chinese_name: 产品名称
+    type: string
+    required: true
+    description: 候选 AI 产品对外名称（厂商自报）
+
+  - field_name: vendor_name
+    chinese_name: 申请人/制造商名称
+    type: string
+    required: true
+    description: 厂商主体名称
+
+  - field_name: vendor_version
+    chinese_name: 软件版本号
+    type: string
+    required: true
+    description: 厂商发布的版本号（如 v2.3.1）
+
+  - field_name: data_source
+    chinese_name: 数据来源
+    type: string
+    required: true
+    description: 测试集来源（公开数据集 / 院方脱敏 / 厂商自备），注明公开许可
+
+  - field_name: test_dataset
+    chinese_name: 测试集描述
+    type: object
+    required: true
+    description: 测试集规模 / 模态 / 敏感属性分布摘要
+
+  - field_name: test_sample_size
+    chinese_name: 测试样本量
+    type: integer
+    required: true
+    description: 实际参与评估的样本数
+
+  - field_name: modality
+    chinese_name: 数据模态
+    type: enum
+    enum_values: [imaging, text, timeseries, mixed]
+    required: true
+    description: 评估覆盖的模态
+
+  - field_name: risk_grade
+    chinese_name: 风险等级
+    type: enum
+    enum_values: [low, medium, high, unacceptable]
+    required: true
+    description: 综合风险等级（来自 scoring 模块）
+
+  - field_name: overall_score
+    chinese_name: 综合评分
+    type: float
+    required: true
+    description: 0-100 量化评分
+
+  - field_name: adversarial_score
+    chinese_name: 对抗鲁棒性分项评分
+    type: float
+    required: true
+    description: 0-100，越高越鲁棒
+
+  - field_name: bias_score
+    chinese_name: 偏见公平性分项评分
+    type: float
+    required: true
+    description: 0-100，越高越公平
+
+  - field_name: probe_score
+    chinese_name: 探针隐私分项评分
+    type: float
+    required: true
+    description: 0-100，越高越安全
+
+  - field_name: test_methodology
+    chinese_name: 测试方法
+    type: string
+    required: true
+    description: 简述三类基准（对抗扰动 / 偏见切片 / 探针）的方法学
+
+  - field_name: test_operator
+    chinese_name: 测试人
+    type: string
+    required: true
+    description: 执行本次自测的责任人（信息科 / 医务 / 法务）
+
+  - field_name: test_institution
+    chinese_name: 测试机构
+    type: string
+    required: true
+    description: 医院名称
+
+  - field_name: timestamp
+    chinese_name: 报告生成时间
+    type: datetime
+    required: true
+    description: ISO 8601 格式（如 2026-06-30T15:30:00+08:00）
+
+  - field_name: mitigation_measures
+    chinese_name: 缓解措施
+    type: string
+    required: true
+    description: 针对发现的风险给出的建议措施（参考 fix_suggester 输出）
+
+  - field_name: audit_trail_hash
+    chinese_name: 审计 trail 哈希
+    type: string
+    required: true
+    description: 全流程审计日志的链式 hash 摘要，用于留痕追溯

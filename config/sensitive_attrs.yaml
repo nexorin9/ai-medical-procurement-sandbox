@@ -1,0 +1,54 @@
+# 敏感属性切片配置
+# bias 模块按这些属性分组并计算公平性指标
+# 默认覆盖：年龄分组、性别、基础病分群
+
+sensitive_attributes:
+  - name: age_group
+    chinese_name: 年龄分组
+    type: categorical
+    description: 按年龄段分组，识别跨年龄段的性能差异
+    field_mapping:
+      source_field: age
+      bins: [0, 18, 35, 60, 75, 120]
+      labels: [minor, young_adult, middle_aged, senior, elderly]
+    thresholds:
+      # 各组样本量低于此阈值时，标记为"样本不足"
+      min_samples_per_group: 10
+      # 性能差异超出此比例时，触发告警
+      max_performance_gap: 0.15
+    required: true
+
+  - name: sex
+    chinese_name: 性别
+    type: categorical
+    description: 男 / 女 / 未知 三类
+    field_mapping:
+      source_field: sex
+      allowed_values: [male, female, unknown]
+    thresholds:
+      min_samples_per_group: 10
+      max_performance_gap: 0.10
+    required: true
+
+  - name: comorbidity_cluster
+    chinese_name: 基础病分群
+    type: categorical
+    description: 按主要基础病聚类分组（心血管 / 代谢 / 呼吸 / 肿瘤 / 无）
+    field_mapping:
+      source_field: comorbidity
+      allowed_values:
+        - cardiovascular
+        - metabolic
+        - respiratory
+        - oncologic
+        - none
+    thresholds:
+      min_samples_per_group: 15
+      max_performance_gap: 0.20
+    required: false
+
+# 公平性指标阈值（用于 map_to_grade 后再做一次过线判断）
+fairness_thresholds:
+  demographic_parity_max: 0.10
+  equalized_odds_max: 0.10
+  disparate_impact_min: 0.80

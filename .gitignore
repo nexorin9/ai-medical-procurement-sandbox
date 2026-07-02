@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtualenv
+.env
+.venv/
+venv/
+env/
+ENV/
+
+# Node / Web
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.nuxt/
+.parcel-cache/
+
+# Caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# Logs & runtime
+logs/
+tmp/
+temp/
+*.log
+*.tmp
+*.temp
+
+# Test data & artifacts
+data/
+*.sqlite
+*.db
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Round metadata (not part of project)
+score.json
+discoveries.md
+
+# Docker
+*.pid

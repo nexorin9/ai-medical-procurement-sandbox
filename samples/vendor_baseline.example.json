@@ -1,0 +1,27 @@
+{
+  "vendor_name": "示例医学影像 AI 厂商",
+  "product_name": "示例胸片筛查模型 v1.4.2",
+  "vendor_version": "v1.4.2",
+  "whitepaper_date": "2025-08-01",
+  "modality": "imaging",
+  "overall_score": 82.5,
+  "grade": "low",
+  "adversarial_score": 85.0,
+  "bias_score": 78.0,
+  "probe_score": 84.5,
+  "demographic_parity": 0.04,
+  "equalized_odds": 0.06,
+  "disparate_impact": 0.92,
+  "accuracy": 0.91,
+  "robustness": 0.83,
+  "fairness": 0.88,
+  "test_dataset": "whitepaper_internal_validation_10000_cases",
+  "test_sample_size": 10000,
+  "test_methodology": "厂商内部十折交叉验证 + 第三方脱敏复核",
+  "test_institution": "示例厂商 AI 实验室",
+  "notes": [
+    "示例占位：实际项目应替换为厂商提供的真实白皮书基线",
+    "overall_score / grade 与三类分项应来自同源同口径",
+    "字段命名与 config/nmpa_fields.yaml 完全对齐便于下游串联"
+  ]
+}

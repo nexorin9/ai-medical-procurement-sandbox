@@ -1,0 +1,122 @@
+# Docker Compose for ai-medical-procurement-sandbox
+# Brings up: api (Python evaluation engine), web (Vite SPA + Fastify BFF)
+# Optional: postgres service is included but commented — enable if you persist evaluation runs.
+#
+# Quick start:
+#   cp .env.example .env       # adjust as needed
+#   docker compose --profile default up -d --build
+#   curl -s http://localhost:8000/health
+#   open http://localhost:9000/                 # web UI
+#
+# Notes:
+#   - The api image boots the FastAPI app defined in src/core/api/main.py on PORT 8000.
+#   - The web image serves the Vite-built SPA on :9000 and proxies /api -> api:8000.
+#   - USE_MOCK_AI=true means the api uses an internal mock; the separate mock_ai service
+#     is only needed if you also want to exercise the adapter layer against an HTTP mock
+#     (USE_MOCK_AI_VIA_HTTP=1).
+
+name: ai-medical-procurement-sandbox
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-medical-procurement-sandbox-api:0.1.0
+    container_name: aimps-api
+    restart: unless-stopped
+    environment:
+      USE_MOCK_AI: "true"
+      LOG_LEVEL: "info"
+      PORT: "8000"
+      API_KEY: "${API_KEY:-changeme-please}"
+      VENDOR_API_ENDPOINT: "${VENDOR_API_ENDPOINT:-http://mock-ai:9001/mock/infer}"
+      VENDOR_API_KEY: "${VENDOR_API_KEY:-mock-key}"
+      NMPA_FIELDS_PATH: "/app/config/nmpa_fields.yaml"
+      SENSITIVE_ATTRS_PATH: "/app/config/sensitive_attrs.yaml"
+      SCORING_ADVERSARIAL_WEIGHT: "0.4"
+      SCORING_BIAS_WEIGHT: "0.3"
+      SCORING_PROBE_WEIGHT: "0.3"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./config:/app/config:ro
+      - ./samples:/app/samples:ro
+      - api-data:/app/data
+      - api-reports:/app/reports
+      - api-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request, os; import sys; url='http://127.0.0.1:' + os.environ.get('PORT','8000') + '/health'; sys.exit(0 if urllib.request.urlopen(url, timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - aimps-net
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    image: ai-medical-procurement-sandbox-web:0.1.0
+    container_name: aimps-web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: "production"
+      API_TARGET: "http://api:8000"
+      PORT: "9000"
+    ports:
+      - "9000:9000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - aimps-net
+
+  mock-ai:
+    # Optional companion HTTP mock (port 9001); only relevant when USE_MOCK_AI_VIA_HTTP=1.
+    image: python:3.11-slim
+    container_name: aimps-mock-ai
+    profiles: ["with-mock-http"]
+    command: ["python", "-m", "uvicorn", "ai_medical_procurement_sandbox.src.core.adapter.mock_ai_server:app",
+              "--host", "0.0.0.0", "--port", "9001", "--app-dir", "/app/src"]
+    working_dir: /app
+    volumes:
+      - ./src:/app/src:ro
+      - ./config:/app/config:ro
+    expose:
+      - "9001"
+    networks:
+      - aimps-net
+
+  # postgres:
+  #   image: postgres:16-alpine
+  #   container_name: aimps-postgres
+  #   profiles: ["with-db"]
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_DB: aimps
+  #     POSTGRES_USER: aimps
+  #     POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-aimps-pwd}"
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+  #   networks:
+  #     - aimps-net
+
+volumes:
+  api-data:
+  api-reports:
+  api-logs:
+  # postgres-data:
+
+networks:
+  aimps-net:
+    driver: bridge
